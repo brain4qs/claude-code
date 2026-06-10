@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# bootstrap-hooks: v1
 """PreToolUse AskUserQuestion hook — enforce Rule 34 jargon-ban.
 
 Reads the proposed ``AskUserQuestion`` payload, scans all question text

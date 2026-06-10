@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# bootstrap-hooks: v1
 """Stop hook — narrow mechanical proxy for parent Agents.md §1 Rule 1.
 
 Rule 1 «Evidence-tool-first» is intrinsically behavioural (per cycle 3

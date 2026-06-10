@@ -1,0 +1,118 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/operator_request_intake.py\"",
+            "timeout": 30,
+            "statusMessage": "Capturing operator requests"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "apply_patch|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/project_lock_guard.py\"",
+            "timeout": 30,
+            "statusMessage": "Checking project boundary"
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/secrets_guard.py\"",
+            "timeout": 30,
+            "statusMessage": "Checking secrets"
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/reqs_contract_gate.py\"",
+            "timeout": 30,
+            "statusMessage": "Checking requirement contract"
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/requirement_ledger_gate.py\"",
+            "timeout": 30,
+            "statusMessage": "Checking captured requirements"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/secrets_guard.py\"",
+            "timeout": 30,
+            "statusMessage": "Checking command secrets"
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/pre_merge_verify.py\"",
+            "timeout": 30,
+            "statusMessage": "Checking merge/commit gate"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Glob|BashOutput|apply_patch|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/verification_budget_guard.py\"",
+            "timeout": 30,
+            "statusMessage": "Tracking verification budget"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/worklog_reminder.py\"",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/phase_state_machine.py\"",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/evidence_anchor_check.py\"",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/requirement_ledger_gate.py\"",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/ground_truth_probe_guard.py\"",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/act_closeout_probe_guard.py\"",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/verification_budget_guard.py\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

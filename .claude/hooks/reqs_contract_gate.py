@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# bootstrap-hooks: v1
 """
 Gate A — ask-before-assume discipline (deferral-discipline harness gate).
 

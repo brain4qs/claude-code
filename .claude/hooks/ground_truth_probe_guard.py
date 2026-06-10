@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# bootstrap-hooks: v1
 """Stop hook — Ground-Truth-Probe guard (anti-hallucination, RCA §1.5 promoted).
 
 Cures the *claim-runtime-from-code-as-written* failure mode: the agent asserts

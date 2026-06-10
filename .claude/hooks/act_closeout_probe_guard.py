@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# bootstrap-hooks: v1
 """Stop hook — ACT closeout live-surface guard (probe-or-declare).
 
 Sibling to ``ground_truth_probe_guard`` (R2). Where R2 catches *claiming* how a

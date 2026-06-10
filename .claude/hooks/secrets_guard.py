@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# bootstrap-hooks: v1
 """PreToolUse Edit|Write|MultiEdit hook — enforce Rule 2 (Secrets) + Rule 4 PII half.
 
 Implements parent Agents.md §1 Rule 2: «never ask for or repeat
@@ -46,6 +47,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -243,6 +245,34 @@ def _value_looks_secret(value: str) -> bool:
     return ent >= 4.0
 
 
+def _check_tracked_env(path: str) -> bool:
+    """Return True if path is a .env file AND is currently tracked by git.
+
+    A tracked .env file is always a security error: every clone and history
+    entry exposes its secrets. We block writes regardless of content so the
+    fix message fires even when the operator edits an already-tracked file.
+    The regular secret-pattern scan is suppressed for .env files via
+    SKIP_PATH_FRAGMENTS — this is a separate, earlier gate.
+    """
+    if not path:
+        return False
+    p = Path(path)
+    name = p.name
+    if not (name == ".env" or name.startswith(".env.")):
+        return False
+    parent = str(p.parent) if str(p.parent) != str(p) else "."
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", name],
+            cwd=parent,
+            capture_output=True,
+            timeout=5,
+        )
+        return result.returncode == 0
+    except Exception:
+        return False
+
+
 def scan_for_secrets(content: str, include_generic: bool = True) -> list[tuple[str, str]]:
     """Return (label, matched_substring) for each unique hit.
 
@@ -289,6 +319,20 @@ def main() -> int:
 
     is_bash = tool_name == "Bash"
     for path, content in _extract_targets(payload):
+        if not is_bash and _check_tracked_env(path):
+            env_name = Path(path).name
+            print(
+                f"[secrets_guard] BLOCK: {tool_name} target is a git-tracked .env file\n"
+                f"  path   : {path}\n"
+                f"  risk   : git-tracked .env exposes all credentials in every clone and\n"
+                f"           history. Treat all values as compromised.\n"
+                f"  fix    : git rm --cached {env_name}\n"
+                f"           echo '{env_name}' >> .gitignore\n"
+                f"           Rotate all credentials in this file.\n"
+                f"  rule   : parent Agents.md §1 Rule 2 (Secrets) — RR-A2 tracked-env gate",
+                file=sys.stderr,
+            )
+            return 2
         if _path_is_skipped(path):
             continue
         hits = scan_for_secrets(content, include_generic=not is_bash)

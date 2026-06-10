@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# bootstrap-hooks: v1
 """
 PreToolUse hook: enforce PROJECT_LOCK and forbidden parallel-owner surfaces.
 
@@ -34,7 +35,7 @@ import sys
 from pathlib import Path
 
 
-WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+WRITE_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch"}
 
 
 def detect_project_root() -> Path:
@@ -96,13 +97,15 @@ if _local_path.exists():
 # BOUNDARIES.json.tpl for the v0.1.0 schema.
 
 def _load_boundaries_manifest(repo_root: Path) -> dict | None:
-    p = repo_root / ".claude" / "BOUNDARIES.json"
-    if not p.is_file():
-        return None
-    try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return None
+    for rel in (".claude/BOUNDARIES.json", ".codex/BOUNDARIES.json"):
+        p = repo_root / rel
+        if not p.is_file():
+            continue
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+    return None
 
 
 def _apply_manifest(manifest: dict, slug: str) -> tuple[tuple[Path, ...], tuple[str, ...]]:
@@ -144,13 +147,27 @@ def is_inside_any(path: Path, prefixes: tuple[Path, ...]) -> bool:
     return False
 
 
-def extract_target_path(payload: dict) -> str | None:
+def extract_target_paths(payload: dict) -> list[str]:
     tool_input = payload.get("tool_input") or {}
+    paths: list[str] = []
     for key in ("file_path", "filePath", "path", "notebook_path"):
         value = tool_input.get(key)
         if isinstance(value, str) and value:
-            return value
-    return None
+            paths.append(value)
+    command = tool_input.get("command")
+    if isinstance(command, str) and command:
+        for line in command.splitlines():
+            line = line.strip()
+            for marker in (
+                "*** Update File: ",
+                "*** Add File: ",
+                "*** Delete File: ",
+                "*** Move to: ",
+            ):
+                if line.startswith(marker):
+                    paths.append(line[len(marker):].strip())
+                    break
+    return paths
 
 
 def is_inside(path: Path, root: Path) -> bool:
@@ -172,36 +189,38 @@ def main() -> int:
     if tool_name not in WRITE_TOOLS:
         return 0
 
-    raw_target = extract_target_path(payload)
-    if not raw_target:
+    raw_targets = extract_target_paths(payload)
+    if not raw_targets:
         return 0
 
-    target = Path(raw_target).expanduser()
-    if not target.is_absolute():
-        target = (Path(os.getcwd()) / target).resolve()
-    else:
-        target = target.resolve()
+    for raw_target in raw_targets:
+        target = Path(raw_target).expanduser()
+        if not target.is_absolute():
+            target = (Path(os.getcwd()) / target).resolve()
+        else:
+            target = target.resolve()
 
-    if is_inside_any(target, ALLOWED_OUTSIDE_PREFIXES):
-        return 0
+        if is_inside_any(target, ALLOWED_OUTSIDE_PREFIXES):
+            continue
 
-    if not is_inside(target, PROJECT_ROOT):
-        print(
-            f"[project_lock_guard] BLOCK: {tool_name} target is outside PROJECT_LOCK\n"
-            f"  target : {target}\n"
-            f"  allowed: {PROJECT_ROOT}\n"
-            f"  rule   : Agents.md rule 7 (project-only visibility)\n"
-            f"  fix    : ask the operator to expand scope, or write inside the project root.",
-            file=sys.stderr,
-        )
-        return 2
+        if not is_inside(target, PROJECT_ROOT):
+            print(
+                f"[project_lock_guard] BLOCK: {tool_name} target is outside PROJECT_LOCK\n"
+                f"  target : {target}\n"
+                f"  allowed: {PROJECT_ROOT}\n"
+                f"  rule   : Agents.md rule 7 (project-only visibility)\n"
+                f"  fix    : ask the operator to expand scope, or write inside the project root.",
+                file=sys.stderr,
+            )
+            return 2
 
-    try:
-        rel = target.relative_to(PROJECT_ROOT).as_posix()
-    except ValueError:
-        rel = ""
-    for prefix in FORBIDDEN_PREFIXES:
-        if rel.startswith(prefix):
+        try:
+            rel = target.relative_to(PROJECT_ROOT).as_posix()
+        except ValueError:
+            rel = ""
+        for prefix in FORBIDDEN_PREFIXES:
+            if not rel.startswith(prefix):
+                continue
             print(
                 f"[project_lock_guard] BLOCK: {tool_name} would create a forbidden parallel owner surface\n"
                 f"  target : {target}\n"

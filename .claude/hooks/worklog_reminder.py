@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# bootstrap-hooks: v1
 """
 Stop hook: advisory warning if the session produced repo edits without
 updating WORKLOG.md, and a separate advisory if recent WORKLOG entries

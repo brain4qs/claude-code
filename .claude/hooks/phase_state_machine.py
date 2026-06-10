@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# bootstrap-hooks: v1
 """Stop hook — phase-transition state machine for WORKLOG.md entries.
 
 Scans the last N (default 10) H2 headers of ``WORKLOG.md``, extracts
