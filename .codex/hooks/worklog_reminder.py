@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-# bootstrap-hooks: v1
+# bootstrap-hooks: v3
 """
 Stop hook: advisory warning if the session produced repo edits without
-updating WORKLOG.md, and a separate advisory if recent WORKLOG entries
-use ambiguous (non-strict) phase markers.
+updating WORKLOG.md, a separate advisory if recent WORKLOG entries
+use ambiguous (non-strict) phase markers, and an advisory if a banned
+``*_RU.md`` bilingual mirror sits next to WORKLOG.md (parent Agents.md
+§11: docs language is English; RU mirrors are banned going forward).
 
 Templated; distributed by the `bootstrap-hooks` skill. Auto-detects
 project root by walking up from this file. Never blocks Stop; advisory
@@ -180,6 +182,24 @@ def main() -> int:
     # Phase-marker discipline (§6.1 strict anchor). Independent of WORKLOG
     # update — runs even if operator updated WORKLOG, since the recent
     # entry may have been written with an ambiguous header.
+    # RU-mirror discipline (parent Agents.md §11): warn if any *_RU.md file
+    # sits in the same directory as WORKLOG.md. Advisory only, never blocks.
+    worklog_dir = (PROJECT_ROOT / WORKLOG).parent
+    try:
+        ru_mirrors = sorted(p.name for p in worklog_dir.glob("*_RU.md"))
+    except OSError:
+        ru_mirrors = []
+    if ru_mirrors:
+        print(
+            f"[worklog_reminder] ADVISORY: bilingual RU mirror(s) found next to "
+            f"{WORKLOG}: {', '.join(ru_mirrors)}\n"
+            f"  rule   : parent Agents.md section 11 (docs language = English; "
+            f"*_RU.md mirrors banned going forward)\n"
+            f"  action : archive via templates/methodology/scripts/archive_bilingual.py "
+            f"--apply and add *_RU.md to .gitignore.",
+            file=sys.stderr,
+        )
+
     ambiguous = _find_ambiguous_worklog_headers(PROJECT_ROOT / WORKLOG, scan_n=10)
     if ambiguous:
         print(
@@ -197,4 +217,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        from _timing import instrument  # shared latency/gate-fire shim (same dir)
+    except ImportError:  # standalone copy without _timing.py — run plain
+        sys.exit(main())
+    sys.exit(instrument(__file__, main))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# bootstrap-hooks: v1
+# bootstrap-hooks: v2
 """Stop hook — Requirement-Ledger gate (attention-to-detail, Agents.md §0.18 sister).
 
 Cures the *dropped-requirement* failure mode: the operator states a concrete
@@ -455,4 +455,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        from _timing import instrument  # shared latency/gate-fire shim (same dir)
+    except ImportError:  # standalone copy without _timing.py — run plain
+        sys.exit(main())
+    sys.exit(instrument(__file__, main))

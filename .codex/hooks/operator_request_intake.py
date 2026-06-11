@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# bootstrap-hooks: v1
+# bootstrap-hooks: v2
 """UserPromptSubmit hook — inject a lightweight operator-request checklist.
 
 This hook is deliberately deterministic and non-blocking. It runs before the
@@ -138,4 +138,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        from _timing import instrument  # shared latency/gate-fire shim (same dir)
+    except ImportError:  # standalone copy without _timing.py — run plain
+        raise SystemExit(main())
+    raise SystemExit(instrument(__file__, main))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# bootstrap-hooks: v1
+# bootstrap-hooks: v2
 """Stop hook — ACT closeout live-surface guard (probe-or-declare).
 
 Sibling to ``ground_truth_probe_guard`` (R2). Where R2 catches *claiming* how a
@@ -308,4 +308,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        from _timing import instrument  # shared latency/gate-fire shim (same dir)
+    except ImportError:  # standalone copy without _timing.py — run plain
+        sys.exit(main())
+    sys.exit(instrument(__file__, main))

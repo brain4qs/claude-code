@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# bootstrap-hooks: v1
+# bootstrap-hooks: v2
 """
 Gate A — ask-before-assume discipline (deferral-discipline harness gate).
 
@@ -353,4 +353,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        from _timing import instrument  # shared latency/gate-fire shim (same dir)
+    except ImportError:  # standalone copy without _timing.py — run plain
+        sys.exit(main())
+    sys.exit(instrument(__file__, main))

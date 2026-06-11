@@ -52,6 +52,16 @@
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/operator_question_filter.py"
           }
         ]
+      },
+      {
+        "matcher": "Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/model_routing_advisor.py",
+            "timeout": 15
+          }
+        ]
       }
     ],
     "Stop": [
@@ -117,6 +127,16 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/operator_request_intake.py"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session_model_hint.py"
           }
         ]
       }
